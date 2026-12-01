@@ -1,0 +1,4 @@
+.env
+simcli/node_modules/
+simcli/dist/
+simcli/build/

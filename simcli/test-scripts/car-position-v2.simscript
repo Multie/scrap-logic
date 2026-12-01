@@ -1,0 +1,41 @@
+# Exercises the real built "Car Position Counter v2" blueprint.json directly (not the abstract
+# graph) -- node ids are n<controllerId> since the real blueprint has no labels, in declaration
+# order: n1..n4 = target bits t0..t3, n5 = sensor, n6 = reset; n20/n31/n44/n57 = debug bits
+# b0..b3; n89/n90/n91 = drive_forward/drive_backward/drive_stop.
+#
+# Target = 6 (0110): t3=0 t2=1 t1=1 t0=0 -> n4=0 n3=1 n2=1 n1=0
+set n4 0
+set n3 1
+set n2 1
+set n1 0
+set n6 0
+tick 10
+
+print n20 n31 n44 n57
+
+pulse n5 20
+expect n20 1
+pulse n5 20
+expect n31 1
+pulse n5 20
+expect n20 1
+expect n31 1
+pulse n5 20
+expect n44 1
+pulse n5 20
+expect n20 1
+expect n44 1
+pulse n5 20
+expect n31 1
+expect n44 1
+
+print n20 n31 n44 n57
+expect n89 0
+expect n91 1
+
+# one more pulse should NOT overshoot past the target -- bits must stay exactly at 6 (0110)
+pulse n5 20
+expect n20 0
+expect n31 1
+expect n44 1
+expect n89 0

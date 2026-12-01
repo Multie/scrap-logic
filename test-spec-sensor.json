@@ -1,0 +1,10 @@
+{
+  "nodes": [
+    {"id": "sens", "type": "sensor", "io": "input", "label": "Test sensor"},
+    {"id": "lamp", "type": "light", "io": "output", "label": "Test light"},
+    {"id": "wood", "type": "block", "io": "internal", "label": "Test wood block", "bounds": {"x": 1, "y": 1, "z": 2}}
+  ],
+  "edges": [
+    {"from": "sens", "to": "lamp"}
+  ]
+}

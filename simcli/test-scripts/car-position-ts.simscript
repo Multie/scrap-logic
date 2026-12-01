@@ -1,0 +1,74 @@
+# Exercises build/car-position/graph.json (compiled straight from src/circuits/car-position.ts)
+#
+# v2 (toggleLatchFromPulse bits) needs an explicit reset before first use: the underlying
+# cross-coupled latch has no valid all-false resting state and settles to "on" by itself (see
+# RESEARCH.md) -- build-blueprint.js now bakes in a post-reset spawn state for the real
+# blueprint, but this simulator always starts fully unforced, so the test has to reset first
+# too, same as a real player would before trusting the count.
+set reset 1
+tick 10
+set reset 0
+tick 5
+
+# Target = 6 (0110): target_bit3=0 target_bit2=1 target_bit1=1 target_bit0=0
+set target_bit3 0
+set target_bit2 1
+set target_bit1 1
+set target_bit0 0
+set reset 0
+tick 10
+
+print dbg0 dbg1 dbg2 dbg3
+
+pulse sensor 20
+expect dbg0 1
+pulse sensor 20
+expect dbg1 1
+pulse sensor 20
+expect dbg0 1
+expect dbg1 1
+pulse sensor 20
+expect dbg2 1
+pulse sensor 20
+expect dbg0 1
+expect dbg2 1
+pulse sensor 20
+expect dbg1 1
+expect dbg2 1
+
+print dbg0 dbg1 dbg2 dbg3
+expect drive_forward 0
+expect drive_stop 1
+
+# one more pulse must NOT overshoot -- stays exactly at 6 (0110)
+pulse sensor 20
+expect dbg0 0
+expect dbg1 1
+expect dbg2 1
+expect drive_forward 0
+
+# now count down to 1
+set target_bit2 0
+set target_bit1 0
+set target_bit0 1
+tick 10
+expect drive_backward 1
+pulse sensor 20
+pulse sensor 20
+pulse sensor 20
+pulse sensor 20
+pulse sensor 20
+expect dbg0 1
+expect dbg1 0
+expect dbg2 0
+expect drive_stop 1
+
+# reset back to 0
+set reset 1
+tick 5
+set reset 0
+tick 10
+expect dbg0 0
+expect dbg1 0
+expect dbg2 0
+expect dbg3 0

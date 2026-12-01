@@ -1,0 +1,623 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Circuit Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef4fb; --grid:#c9dcf2; --panel:#ffffff; --panel-edge:#c9dcf2;
+  --ink:#0c2f55; --muted:#5c7fa6; --line:#3a6ea5; --accent:#e06a1f;
+  --input:#1f8a5c; --gate:#2d5fa6; --output:#b4391f; --block:#7a52c4; --node-fg:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b2340; --grid:#163a66; --panel:#0f2d52; --panel-edge:#1c4475;
+    --ink:#e8f1fb; --muted:#9db8d9; --line:#8fc1ff; --accent:#ffb37a;
+    --input:#57d79a; --gate:#7fb0ef; --output:#ff8a6b; --block:#c3a6ff; --node-fg:#0b2340;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;height:100vh;overflow:hidden}
+h1,h2,h3{font-family:'Space Grotesk',Inter,system-ui,sans-serif;margin:0}
+.app{display:flex;height:100vh}
+.side{width:400px;flex:0 0 400px;background:var(--panel);border-right:1px solid var(--panel-edge);
+  display:flex;flex-direction:column;overflow-y:auto;padding:16px}
+.brand{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.brand .mark{width:10px;height:10px;background:var(--accent);display:inline-block;transform:rotate(45deg)}
+.brand h1{font-size:17px}
+.sub{color:var(--muted);font-size:12px;margin:2px 0 16px}
+section{margin-bottom:16px}
+section h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+select,input[type=text]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--panel-edge);
+  border-radius:5px;padding:7px 8px;font-size:13px}
+textarea#json{width:100%;min-height:260px;resize:vertical;background:var(--bg);color:var(--ink);
+  border:1px solid var(--panel-edge);border-radius:6px;padding:10px;font:12px/1.5 'JetBrains Mono',monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:12px/1 Inter,sans-serif;font-weight:600;border:1px solid var(--line);background:transparent;
+  color:var(--line);padding:7px 12px;border-radius:5px;cursor:pointer}
+button.primary{background:var(--line);color:var(--node-fg);border-color:var(--line)}
+button:hover{filter:brightness(1.1)}
+.status{font-size:12px;margin-top:8px;min-height:32px;white-space:pre-wrap}
+.status.err{color:var(--output)}
+.status.ok{color:var(--input)}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.legend .item{display:flex;align-items:center;gap:8px}
+.swatch{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+#detail{border:1px solid var(--panel-edge);border-radius:6px;padding:10px;font-size:12px;min-height:50px}
+#detail .did{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent)}
+#detail dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 8px}
+#detail dt{color:var(--muted)}
+.simchips{display:flex;flex-direction:column;gap:6px}
+.simchip{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  font:12px/1 'JetBrains Mono',monospace;text-align:left}
+.simchip .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.simchip.on{border-color:var(--input);color:var(--input)}
+.simchip.on .dot{background:var(--input)}
+.simtick{font:12px/1 'JetBrains Mono',monospace;color:var(--muted)}
+main{flex:1;position:relative;overflow:hidden}
+svg#canvas{width:100%;height:100%;display:block;cursor:grab}
+svg#canvas.panning{cursor:grabbing}
+.hint{position:absolute;bottom:10px;left:10px;font-size:11px;color:var(--muted);
+  background:color-mix(in srgb, var(--panel) 85%, transparent);padding:4px 8px;border-radius:4px}
+.rail-label{position:absolute;top:10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="brand"><span class="mark"></span><h1>Circuit Editor</h1></div>
+    <p class="sub">Reads/writes real Scrap Mechanic blueprints via the local server.</p>
+
+    <section>
+      <h2>Blueprint</h2>
+      <select id="bpSelect"><option>Loading…</option></select>
+      <div class="row">
+        <button id="loadBtn" class="primary">Load</button>
+        <button id="saveBtn">Save to blueprint</button>
+        <button id="refreshBtn">Refresh list</button>
+      </div>
+      <div class="row">
+        <input id="newName" type="text" placeholder="New blueprint name">
+        <button id="createBtn">Create new</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section>
+      <h2>Graph JSON</h2>
+      <p class="sub" style="margin:0 0 6px">Node fields: id, type (AND/OR/XOR/NOT/button/switch/sensor/timer/light/block), io (input/output/internal), label, mode?/bounds?/color?</p>
+      <textarea id="json" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="renderBtn" class="primary">Render</button>
+        <button id="exampleBtn">Load small example</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Car position-matching circuit</h2>
+      <p class="sub" style="margin:0 0 6px">Up/down position counter + magnitude comparator + drive outputs, built only from real parts (AND/OR/XOR/NOT gate, switch, sensor, button, light).</p>
+      <div class="row" style="align-items:center">
+        <span style="color:var(--muted);font-size:12px;align-self:center">Bits</span>
+        <input id="posBits" type="text" value="4" style="width:50px">
+        <button id="genPosBtn" class="primary">Generate</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Simulator</h2>
+      <p class="sub" style="margin:0 0 6px">Runs the rendered graph tick-by-tick in-browser (1-tick gate delay, matching RESEARCH.md). Toggle a switch/button/sensor below, then Step or Run.</p>
+      <div class="row">
+        <button id="simStepBtn">Step</button>
+        <button id="simRunBtn" class="primary">Run</button>
+        <button id="simResetBtn">Reset</button>
+        <span class="simtick" id="simTick">tick 0</span>
+      </div>
+      <div class="simchips" id="simInputs" style="margin-top:10px"></div>
+    </section>
+
+    <section>
+      <h2>Legend</h2>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section>
+      <h2>Selected node</h2>
+      <div id="detail">Click a node in the schematic to inspect its wiring.</div>
+    </section>
+  </div>
+
+  <main>
+    <svg id="canvas"><g id="viewport"></g></svg>
+    <div class="rail-label" style="left:40px">← inputs</div>
+    <div class="rail-label" style="right:40px">outputs →</div>
+    <div class="hint">Drag to pan · Scroll to zoom · Click a node for details · Inputs/outputs pinned to the rails, internal gates laid out as a tree between them</div>
+  </main>
+</div>
+
+<script src="sim.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var TYPE_GROUP = { switch:'input', sensor:'input', button:'input', AND:'gate', OR:'gate', XOR:'gate', NAND:'gate', NOR:'gate', XNOR:'gate', NOT:'gate', timer:'gate', light:'output', block:'block' };
+  var GROUP_COLOR = {input:'var(--input)', gate:'var(--gate)', output:'var(--output)', block:'var(--block)'};
+  var GROUP_LABEL = {input:'Input part (spread out)', gate:'Logic gate (internal)', output:'Output part (spread out)', block:'Structural block'};
+
+  function renderLegend(){
+    document.getElementById('legend').innerHTML = Object.keys(GROUP_LABEL).map(function(g){
+      return '<div class="item"><span class="swatch" style="background:'+GROUP_COLOR[g]+'"></span>'+GROUP_LABEL[g]+'</div>';
+    }).join('');
+  }
+
+  var EXAMPLE = {
+    nodes: [
+      {id:"sw1", type:"switch", io:"input", label:"Switch A"},
+      {id:"sw2", type:"switch", io:"input", label:"Switch B"},
+      {id:"g1", type:"AND", io:"internal", label:"Gate 1", mode:0},
+      {id:"g2", type:"XOR", io:"internal", label:"Gate 2", mode:2},
+      {id:"t1", type:"timer", io:"internal", label:"Timer (17s)", seconds:17},
+      {id:"lamp", type:"light", io:"output", label:"Light"}
+    ],
+    edges: [
+      {from:"sw1", to:"g1"}, {from:"sw2", to:"g1"},
+      {from:"g1", to:"g2"}, {from:"g2", to:"t1"}, {from:"t1", to:"lamp"}
+    ]
+  };
+
+  // ---------- car position-matching circuit, built only from real buildable parts ----------
+  function buildCarPositionCircuit(bits){
+    var nodes = [], edges = [], seen = {};
+    function addNode(id, type, io, label, extra){
+      if(!seen[id]){ seen[id]=true; var n = Object.assign({id:id, type:type, io:io, label:label||id}, extra||{}); nodes.push(n); }
+      return id;
+    }
+    function addEdge(from, to){ edges.push({from:from, to:to}); }
+
+    for(var i=0;i<bits;i++) addNode('t'+i, 'switch', 'input', 'Target bit '+i+(i===bits-1?' (MSB)':i===0?' (LSB)':''));
+    addNode('sensor', 'sensor', 'input', 'Height-step sensor');
+    addNode('reset', 'button', 'input', 'Reset position');
+
+    addNode('not_reset', 'NOT', 'internal', 'NOT reset'); addEdge('reset','not_reset');
+
+    // Edge detector: notdly must be NOT(sensor) directly (ONE gate), not NOT(OR(sensor)) (two
+    // gates) -- that extra gate used to make the two AND inputs disagree over a 2-tick window
+    // instead of 1, producing a 2-tick-wide edge_pulse instead of a clean 1-tick one.
+    addNode('not_dly_sensor', 'NOT', 'internal', 'NOT sensor, 1 tick'); addEdge('sensor','not_dly_sensor');
+    addNode('edge_pulse', 'AND', 'internal', 'Edge pulse (1 tick)'); addEdge('sensor','edge_pulse'); addEdge('not_dly_sensor','edge_pulse');
+
+    // Pulse stretcher: OR(p, delay1(p), delay2(p)) turns an isolated 1-tick pulse into exactly a
+    // 3-tick-wide one (any 3 consecutive ticks cover every tick's mod-3 "phase" exactly once).
+    function stretch3(sig, name){
+      var d1=name+'_d1', d2=name+'_d2', outp=name+'_wide';
+      addNode(d1,'OR','internal','delay1 '+name); addEdge(sig,d1);
+      addNode(d2,'OR','internal','delay2 '+name); addEdge(d1,d2);
+      addNode(outp,'OR','internal',name+' (3-tick wide)'); addEdge(sig,outp); addEdge(d1,outp); addEdge(d2,outp);
+      return outp;
+    }
+
+    // Carry computation deliberately uses the NARROW 1-tick edge_pulse: carries must sample
+    // each lower bit's value exactly once, before that bit has had any chance to start flipping
+    // (confirmed by simulating -- widening inc/dec_pulse itself let bit0 begin its own 3-tick
+    // flip WHILE bit1's carry gate was still reading it, corrupting the carry and producing
+    // multi-bit jumps like 1->6 instead of +1). Only each bit's OWN toggle signal gets widened
+    // to 3 ticks (below), right before it drives that bit's loop -- never the shared pulse.
+    addNode('inc_pulse', 'AND', 'internal', 'Increment pulse'); addEdge('edge_pulse','inc_pulse');
+    addNode('dec_pulse', 'AND', 'internal', 'Decrement pulse'); addEdge('edge_pulse','dec_pulse');
+
+    var upPrev=null, downPrev=null;
+    for(var n=0;n<bits;n++){
+      var toggleId='toggle'+n, bitId='b'+n, fbId='fb'+n, nbId='nb'+n;
+      if(n===0){
+        addNode(toggleId,'OR','internal','Toggle bit0'); addEdge('inc_pulse',toggleId); addEdge('dec_pulse',toggleId);
+      } else {
+        var upId, downId;
+        if(n===1){ upId='b0'; downId='nb0'; }
+        else {
+          upId='upc'+n; downId='downc'+n;
+          addNode(upId,'AND','internal','Up-carry into bit'+n); addEdge(upPrev,upId); addEdge('b'+(n-1),upId);
+          addNode(downId,'AND','internal','Down-carry into bit'+n); addEdge(downPrev,downId); addEdge('nb'+(n-1),downId);
+        }
+        var aInc='and_inc'+n, aDec='and_dec'+n;
+        addNode(aInc,'AND','internal','Inc × up-carry b'+n); addEdge('inc_pulse',aInc); addEdge(upId,aInc);
+        addNode(aDec,'AND','internal','Dec × down-carry b'+n); addEdge('dec_pulse',aDec); addEdge(downId,aDec);
+        addNode(toggleId,'OR','internal','Toggle bit'+n); addEdge(aInc,toggleId); addEdge(aDec,toggleId);
+        upPrev=upId; downPrev=downId;
+      }
+      // the feedback loop must pass through at least 3 distinct gates in-game (a direct
+      // 2-gate loop bN->fbN->bN was rejected by the Connect tool) -- bufN is a single-input
+      // OR acting as a plain 1-tick buffer, purely to lengthen the loop to bN->bufN->fbN->bN
+      var bufId='buf'+n;
+      var toggleWide = stretch3(toggleId, 'toggle'+n+'_pulse');
+      addNode(fbId,'AND','internal','Feedback bit'+n+' (reset mask)'); addEdge(bufId,fbId); addEdge('not_reset',fbId);
+      addNode(bitId,'XOR','internal','Bit '+n+' — current position'); addEdge(fbId,bitId); addEdge(toggleWide,bitId);
+      addNode(bufId,'OR','internal','Loop buffer bit'+n); addEdge(bitId,bufId);
+      addNode(nbId,'NOT','internal','NOT bit'+n); addEdge(bitId,nbId);
+      addNode('dbg'+n,'light','output','DEBUG: position bit'+n); addEdge(bitId,'dbg'+n);
+      if(n===0){ upPrev='b0'; downPrev='nb0'; }
+    }
+
+    for(var i2=0;i2<bits;i2++){ addNode('nt'+i2,'NOT','internal','NOT target'+i2); addEdge('t'+i2,'nt'+i2); }
+
+    var eqPrev=null, gtPrev=null, ltPrev=null;
+    for(var i3=bits-1;i3>=0;i3--){
+      var gtb='gtb'+i3, ltb='ltb'+i3, eqb='eqb'+i3;
+      addNode(gtb,'AND','internal','Target>current @ bit'+i3); addEdge('t'+i3,gtb); addEdge('nb'+i3,gtb);
+      addNode(ltb,'AND','internal','Target<current @ bit'+i3); addEdge('nt'+i3,ltb); addEdge('b'+i3,ltb);
+      addNode(eqb,'XNOR','internal','Equal @ bit'+i3); addEdge('t'+i3,eqb); addEdge('b'+i3,eqb);
+
+      if(i3===bits-1){
+        // MSB needs no seed: AND(TRUE,x)=x and OR(FALSE,x)=x, so skip straight to the bit's own signals
+        eqPrev=eqb; gtPrev=gtb; ltPrev=ltb;
+      } else {
+        var eqgt='eqgt'+i3, orgt='gt'+i3, eqlt='eqlt'+i3, orlt='lt'+i3, andeq='eq'+i3;
+        addNode(eqgt,'AND','internal','eqSoFar & gtBit'+i3); addEdge(eqPrev,eqgt); addEdge(gtb,eqgt);
+        addNode(orgt,'OR','internal','GT so far ≤bit'+i3); addEdge(gtPrev,orgt); addEdge(eqgt,orgt);
+        addNode(eqlt,'AND','internal','eqSoFar & ltBit'+i3); addEdge(eqPrev,eqlt); addEdge(ltb,eqlt);
+        addNode(orlt,'OR','internal','LT so far ≤bit'+i3); addEdge(ltPrev,orlt); addEdge(eqlt,orlt);
+        addNode(andeq,'AND','internal','EQ so far ≤bit'+i3); addEdge(eqPrev,andeq); addEdge(eqb,andeq);
+        eqPrev=andeq; gtPrev=orgt; ltPrev=orlt;
+      }
+    }
+
+    addNode('drive_forward','light','output','DRIVE FORWARD'); addEdge(gtPrev,'drive_forward'); addEdge(gtPrev,'inc_pulse');
+    addNode('drive_backward','light','output','DRIVE BACKWARD'); addEdge(ltPrev,'drive_backward'); addEdge(ltPrev,'dec_pulse');
+    addNode('drive_stop','light','output','STOP / BRAKE'); addEdge(eqPrev,'drive_stop');
+
+    return {nodes:nodes, edges:edges};
+  }
+
+  // ---------- layout: inputs pinned left, outputs pinned right, internal nodes as a tree between ----------
+  function layoutGraph(graph){
+    var nodes = graph.nodes, edges = (graph.edges||[]).slice();
+    var byId = {}; nodes.forEach(function(n){ byId[n.id]=n; });
+    edges = edges.filter(function(e){ return byId[e.from] && byId[e.to]; });
+
+    var inputs = nodes.filter(function(n){ return n.io==='input'; });
+    var outputs = nodes.filter(function(n){ return n.io==='output'; });
+    var internal = nodes.filter(function(n){ return n.io!=='input' && n.io!=='output'; });
+
+    // layer internal nodes via longest-path-from-sources (cycle tolerant)
+    var layer = {}, visiting = {};
+    var internalIds = {}; internal.forEach(function(n){ internalIds[n.id]=true; });
+    function computeLayer(id){
+      if(layer[id]!==undefined) return layer[id];
+      if(visiting[id]) return 0;
+      visiting[id]=true;
+      var maxP=-1;
+      edges.forEach(function(e){
+        if(e.to===id && internalIds[e.from]){
+          var pl = computeLayer(e.from);
+          if(pl>maxP) maxP=pl;
+        }
+      });
+      visiting[id]=false;
+      return layer[id]=maxP+1;
+    }
+    internal.forEach(function(n){ computeLayer(n.id); });
+    edges.forEach(function(e){
+      if(internalIds[e.from] && internalIds[e.to]) e.back = layer[e.from] >= layer[e.to];
+    });
+
+    var byLayer = {};
+    internal.forEach(function(n){ (byLayer[layer[n.id]]=byLayer[layer[n.id]]||[]).push(n); });
+    var layerKeys = Object.keys(byLayer).map(Number).sort(function(a,b){return a-b;});
+    layerKeys.forEach(function(lk){ byLayer[lk].sort(function(a,b){ return a.id<b.id?-1:1; }); });
+
+    var COLW=200, ROWH=70, MARGIN=60, RAIL_GAP=260;
+    var pos = {};
+    var maxRows = Math.max(inputs.length, outputs.length, 1);
+    layerKeys.forEach(function(lk){ maxRows = Math.max(maxRows, byLayer[lk].length); });
+
+    inputs.forEach(function(n,i){ pos[n.id] = { x: MARGIN, y: MARGIN + i*ROWH, w:170, h:46 }; });
+    var internalWidth = (layerKeys.length) * COLW;
+    layerKeys.forEach(function(lk){
+      byLayer[lk].forEach(function(n, idx){
+        pos[n.id] = { x: MARGIN + RAIL_GAP + lk*COLW, y: MARGIN + idx*ROWH, w:170, h:46 };
+      });
+    });
+    var outputsX = MARGIN + RAIL_GAP + internalWidth + RAIL_GAP;
+    outputs.forEach(function(n,i){ pos[n.id] = { x: outputsX, y: MARGIN + i*ROWH, w:170, h:46 }; });
+
+    var width = outputsX + 170 + MARGIN;
+    var height = MARGIN*2 + maxRows*ROWH;
+    return { pos:pos, edges:edges, width:width, height:height };
+  }
+
+  // ---------- rendering ----------
+  var svg = document.getElementById('canvas');
+  var viewport = document.getElementById('viewport');
+  var view = {x:0,y:0,scale:1};
+  var currentGraph=null, currentLayout=null;
+
+  function applyView(){ viewport.setAttribute('transform','translate('+view.x+','+view.y+') scale('+view.scale+')'); }
+  function svgEl(tag, attrs){ var el=document.createElementNS('http://www.w3.org/2000/svg',tag); for(var k in attrs) el.setAttribute(k,attrs[k]); return el; }
+  function nodeColor(n){ return GROUP_COLOR[TYPE_GROUP[n.type]] || 'var(--block)'; }
+
+  function drawGraph(graph){
+    currentGraph = graph;
+    var lay = layoutGraph(graph);
+    currentLayout = lay;
+    viewport.innerHTML='';
+
+    var gridSize = Math.max(lay.width, lay.height) + 400;
+    var defs = svgEl('defs',{});
+    var pattern = svgEl('pattern',{id:'gridPattern', width:32, height:32, patternUnits:'userSpaceOnUse'});
+    pattern.appendChild(svgEl('path',{d:'M0 0H32M0 0V32', stroke:'var(--grid)', 'stroke-width':1}));
+    defs.appendChild(pattern);
+    var marker = svgEl('marker',{id:'arrow', viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:7, markerHeight:7, orient:'auto-start-reverse'});
+    marker.appendChild(svgEl('path',{d:'M0 0L10 5L0 10z', fill:'var(--line)'}));
+    defs.appendChild(marker);
+    var markerBack = svgEl('marker',{id:'arrowBack', viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:7, markerHeight:7, orient:'auto-start-reverse'});
+    markerBack.appendChild(svgEl('path',{d:'M0 0L10 5L0 10z', fill:'var(--accent)'}));
+    defs.appendChild(markerBack);
+    viewport.appendChild(defs);
+    viewport.appendChild(svgEl('rect',{x:-200,y:-200,width:gridSize,height:gridSize,fill:'url(#gridPattern)'}));
+
+    lay.edges.forEach(function(e){
+      var a=lay.pos[e.from], b=lay.pos[e.to];
+      if(!a||!b) return;
+      var x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2, mx=(x1+x2)/2;
+      var path;
+      if(e.back){
+        path = svgEl('path',{d:'M'+x1+' '+y1+' C '+(x1+40)+' '+y1+', '+(x1+40)+' '+(y1+40)+', '+mx+' '+(Math.max(y1,y2)+50)+' S '+(x2-40)+' '+y2+', '+x2+' '+y2,
+          fill:'none', stroke:'var(--accent)', 'stroke-width':1.6, 'stroke-dasharray':'5,4', 'marker-end':'url(#arrowBack)', opacity:0.85});
+      } else {
+        path = svgEl('path',{d:'M'+x1+' '+y1+' C '+mx+' '+y1+', '+mx+' '+y2+', '+x2+' '+y2, fill:'none', stroke:'var(--line)', 'stroke-width':1.4, 'marker-end':'url(#arrow)', opacity:0.8});
+      }
+      viewport.appendChild(path);
+    });
+
+    graph.nodes.forEach(function(n){
+      var p = lay.pos[n.id];
+      if(!p) return;
+      var g = svgEl('g',{'data-id':n.id, style:'cursor:pointer'});
+      var color = nodeColor(n);
+      g.appendChild(svgEl('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:7,fill:'var(--panel)',stroke:color,'stroke-width':1.6}));
+      g.appendChild(svgEl('rect',{x:p.x,y:p.y,width:6,height:p.h,fill:color}));
+      var label = svgEl('text',{x:p.x+16,y:p.y+p.h/2-4,fill:'var(--ink)','font-size':12,'font-family':"'JetBrains Mono',monospace",'font-weight':600});
+      label.textContent = (n.label||n.id).length>22 ? (n.label||n.id).slice(0,21)+'…' : (n.label||n.id);
+      var sub = svgEl('text',{x:p.x+16,y:p.y+p.h/2+13,fill:'var(--muted)','font-size':10,'font-family':"'JetBrains Mono',monospace"});
+      sub.textContent = n.type + '  ·  ' + n.id;
+      g.appendChild(label); g.appendChild(sub);
+      g.addEventListener('click', function(){ showDetail(n, graph); highlight(n.id); });
+      viewport.appendChild(g);
+    });
+
+    fitView();
+    initSim();
+  }
+
+  // ---------- simulator ----------
+  var sim = null;
+  var simRunTimer = null;
+
+  function initSim(){
+    stopSimRun();
+    if(typeof createSim !== 'function' || !currentGraph){ sim = null; return; }
+    sim = createSim(currentGraph);
+    window.__sim = sim; // debugging/testing hook
+    renderSimInputs();
+    updateSimView();
+  }
+
+  function renderSimInputs(){
+    var el = document.getElementById('simInputs');
+    if(!sim){ el.innerHTML = ''; return; }
+    var inputs = sim.manualInputs();
+    if(!inputs.length){ el.innerHTML = '<span class="sub" style="margin:0">No switch/button/sensor nodes in this graph.</span>'; return; }
+    el.innerHTML = inputs.map(function(n){
+      return '<button class="simchip" data-sim-id="'+n.id+'"><span><span class="dot"></span> '+(n.label||n.id)+'</span><span>'+n.type+'</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('[data-sim-id]'), function(btn){
+      btn.addEventListener('click', function(){
+        var id = btn.getAttribute('data-sim-id');
+        sim.setInput(id, !sim.getState(id));
+        updateSimView();
+      });
+    });
+  }
+
+  function updateSimView(){
+    document.getElementById('simTick').textContent = 'tick ' + (sim ? sim.getTick() : 0);
+    if(!sim) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#simInputs .simchip'), function(btn){
+      var id = btn.getAttribute('data-sim-id');
+      btn.classList.toggle('on', sim.getState(id));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#viewport g[data-id]'), function(g){
+      var id = g.getAttribute('data-id');
+      var active = sim.getState(id);
+      var bg = g.querySelector('rect');
+      if(bg) bg.setAttribute('fill', active ? 'var(--input)' : 'var(--panel)');
+      var label = g.querySelector('text');
+      if(label) label.setAttribute('fill', active ? 'var(--node-fg)' : 'var(--ink)');
+    });
+  }
+
+  function stopSimRun(){
+    if(simRunTimer){ clearInterval(simRunTimer); simRunTimer = null; document.getElementById('simRunBtn').textContent = 'Run'; }
+  }
+
+  document.getElementById('simStepBtn').addEventListener('click', function(){
+    if(!sim) return;
+    sim.tick();
+    updateSimView();
+  });
+  document.getElementById('simResetBtn').addEventListener('click', function(){
+    if(!sim) return;
+    stopSimRun();
+    sim.reset();
+    updateSimView();
+  });
+  document.getElementById('simRunBtn').addEventListener('click', function(){
+    if(!sim) return;
+    if(simRunTimer){ stopSimRun(); return; }
+    document.getElementById('simRunBtn').textContent = 'Stop';
+    simRunTimer = setInterval(function(){ sim.tick(); updateSimView(); }, 150);
+  });
+
+  function highlight(id){
+    Array.prototype.forEach.call(document.querySelectorAll('#viewport g rect:first-child'), function(r){ r.setAttribute('stroke-width',1.6); });
+    var r = document.querySelector('#viewport g[data-id="'+id+'"] rect');
+    if(r) r.setAttribute('stroke-width',3.5);
+  }
+
+  function showDetail(n, graph){
+    var ins = graph.edges.filter(function(e){ return e.to===n.id; }).map(function(e){ return e.from; });
+    var outs = graph.edges.filter(function(e){ return e.from===n.id; }).map(function(e){ return e.to; });
+    document.getElementById('detail').innerHTML = '<div class="did">'+n.id+'</div><dl>'+
+      '<dt>Type</dt><dd>'+n.type+'</dd><dt>IO</dt><dd>'+(n.io||'internal')+'</dd>'+
+      '<dt>Label</dt><dd>'+(n.label||'')+'</dd>'+
+      '<dt>Inputs</dt><dd>'+(ins.length?ins.join(', '):'—')+'</dd>'+
+      '<dt>Drives</dt><dd>'+(outs.length?outs.join(', '):'—')+'</dd></dl>';
+  }
+
+  function fitView(){
+    var rect = svg.getBoundingClientRect();
+    if(!currentLayout || !rect.width) return;
+    var pad=40;
+    var scale = Math.min((rect.width-pad*2)/currentLayout.width, (rect.height-pad*2)/currentLayout.height, 1.1);
+    scale = Math.max(scale, 0.1);
+    view.scale = scale;
+    view.x = (rect.width - currentLayout.width*scale)/2;
+    view.y = (rect.height - currentLayout.height*scale)/2;
+    applyView();
+  }
+
+  var dragging=false,lastX=0,lastY=0;
+  svg.addEventListener('pointerdown', function(e){ dragging=true; lastX=e.clientX; lastY=e.clientY; svg.classList.add('panning'); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', function(e){ if(!dragging) return; view.x+=e.clientX-lastX; view.y+=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY; applyView(); });
+  svg.addEventListener('pointerup', function(){ dragging=false; svg.classList.remove('panning'); });
+  svg.addEventListener('pointerleave', function(){ dragging=false; svg.classList.remove('panning'); });
+  svg.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var rect=svg.getBoundingClientRect(), mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    var factor = e.deltaY<0?1.1:0.9;
+    var newScale = Math.min(Math.max(view.scale*factor,0.08),4);
+    view.x = mx-(mx-view.x)*(newScale/view.scale); view.y = my-(my-view.y)*(newScale/view.scale);
+    view.scale=newScale; applyView();
+  }, {passive:false});
+  window.addEventListener('resize', fitView);
+
+  // ---------- controls ----------
+  var jsonArea = document.getElementById('json');
+  var statusEl = document.getElementById('status');
+  function setStatus(msg, kind){ statusEl.textContent=msg||''; statusEl.className='status'+(kind?(' '+kind):''); }
+
+  function renderFromText(){
+    try{
+      var data = JSON.parse(jsonArea.value);
+      if(!Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error('Need top-level "nodes" and "edges" arrays.');
+      drawGraph(data);
+      setStatus(data.nodes.length+' nodes, '+data.edges.length+' edges rendered.', 'ok');
+    }catch(err){ setStatus('Could not render: '+err.message, 'err'); }
+  }
+  document.getElementById('renderBtn').addEventListener('click', renderFromText);
+  document.getElementById('exampleBtn').addEventListener('click', function(){
+    jsonArea.value = JSON.stringify(EXAMPLE, null, 2);
+    renderFromText();
+  });
+
+  document.getElementById('genPosBtn').addEventListener('click', function(){
+    var bits = Math.max(1, Math.min(8, parseInt(document.getElementById('posBits').value,10)||4));
+    jsonArea.value = JSON.stringify(buildCarPositionCircuit(bits), null, 2);
+    renderFromText();
+  });
+
+  var bpSelect = document.getElementById('bpSelect');
+
+  function hashId(){ return location.hash ? decodeURIComponent(location.hash.slice(1)) : null; }
+  function setHashId(id){
+    if(id) history.replaceState(null, '', '#'+encodeURIComponent(id));
+    else history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  // first call after page load prefers whatever blueprint id is in the URL hash (if any),
+  // so reloading the page keeps you on the same blueprint; later calls just keep the current selection
+  var usedHashOnce = false;
+  function refreshList(forceId){
+    var previousId = forceId || (usedHashOnce ? bpSelect.value : (hashId() || bpSelect.value));
+    var isInitialLoad = !usedHashOnce;
+    usedHashOnce = true;
+    fetch('/api/blueprints').then(function(r){ return r.json(); }).then(function(list){
+      var byName = {};
+      list.forEach(function(bp){ byName[bp.name]=(byName[bp.name]||0)+1; });
+      bpSelect.innerHTML = list.map(function(bp){
+        var dupe = byName[bp.name] > 1 ? ' ⚠ duplicate name' : '';
+        var mark = bp.hasCircuit ? '' : ' (no saved circuit yet)';
+        return '<option value="'+bp.id+'">'+bp.name+mark+dupe+'</option>';
+      }).join('');
+      var found = previousId && list.some(function(bp){ return bp.id === previousId; });
+      if(found){
+        bpSelect.value = previousId;
+        if(isInitialLoad) document.getElementById('loadBtn').click();
+      } else if(isInitialLoad && previousId){
+        setStatus('The blueprint from the URL (' + previousId + ') no longer exists.', 'err');
+        setHashId(null);
+      }
+    }).catch(function(e){ setStatus('Could not list blueprints: '+e.message, 'err'); });
+  }
+  document.getElementById('refreshBtn').addEventListener('click', refreshList);
+  bpSelect.addEventListener('change', function(){ setHashId(bpSelect.value); });
+  window.addEventListener('hashchange', function(){
+    var id = hashId();
+    if(id && bpSelect.value !== id){
+      var opt = Array.prototype.find.call(bpSelect.options, function(o){ return o.value===id; });
+      if(opt){ bpSelect.value = id; document.getElementById('loadBtn').click(); }
+    }
+  });
+
+  document.getElementById('loadBtn').addEventListener('click', function(){
+    var id = bpSelect.value;
+    if(!id) return;
+    fetch('/api/blueprints/'+id).then(function(r){ return r.json(); }).then(function(bp){
+      if(bp.error) throw new Error(bp.error);
+      if(!bp.circuit){ setStatus('That blueprint has no saved circuit graph yet (only a raw blueprint.json, or empty).', 'err'); return; }
+      jsonArea.value = JSON.stringify(bp.circuit, null, 2);
+      renderFromText();
+      setStatus('Loaded circuit from "'+bp.name+'".', 'ok');
+    }).catch(function(e){ setStatus('Load failed: '+e.message, 'err'); });
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', function(){
+    var id = bpSelect.value;
+    if(!id) return;
+    var circuit;
+    try{ circuit = JSON.parse(jsonArea.value); }catch(e){ setStatus('Graph JSON is invalid: '+e.message, 'err'); return; }
+    fetch('/api/blueprints/'+id, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({circuit:circuit}) })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if(res.error) throw new Error(res.error);
+        setStatus('Saved. blueprint.json regenerated — re-select it in-game to see the change.', 'ok');
+        refreshList();
+      }).catch(function(e){ setStatus('Save failed: '+e.message, 'err'); });
+  });
+
+  document.getElementById('createBtn').addEventListener('click', function(){
+    var name = document.getElementById('newName').value.trim();
+    if(!name){ setStatus('Enter a name for the new blueprint first.', 'err'); return; }
+    var circuit;
+    try{ circuit = JSON.parse(jsonArea.value); }catch(e){ setStatus('Graph JSON is invalid: '+e.message, 'err'); return; }
+    fetch('/api/blueprints', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name, circuit:circuit}) })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if(res.error) throw new Error(res.error);
+        var msg = 'Created "'+name+'".';
+        if(res.warning) msg += ' Warning: ' + res.warning;
+        setStatus(msg, res.warning ? 'err' : 'ok');
+        setHashId(res.id);
+        refreshList(res.id);
+      }).catch(function(e){ setStatus('Create failed: '+e.message, 'err'); });
+  });
+
+  renderLegend();
+  jsonArea.value = JSON.stringify(EXAMPLE, null, 2);
+  renderFromText();
+  refreshList();
+})();
+</script>
+</body>
+</html>
