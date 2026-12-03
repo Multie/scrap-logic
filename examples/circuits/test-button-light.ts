@@ -2,7 +2,7 @@
 // compile -> export -> copy -> game pipeline before trusting anything built on top of it.
 // A button wired straight to a light: press and hold -> light on, release -> light off.
 
-import { Circuit, Graph } from 'scrap-logic-core';
+import { Circuit, Graph } from 'scrap-logic';
 
 export function build(): Graph {
   const c = new Circuit();

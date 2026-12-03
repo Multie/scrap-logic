@@ -9,7 +9,7 @@
 // Press+release "pulse" (any duration) -> light flips and STAYS flipped. Press again -> flips
 // back. HOLD "reset" (>=3 ticks) -> light goes off.
 
-import { Circuit, Graph } from 'scrap-logic-core';
+import { Circuit, Graph } from 'scrap-logic';
 
 export function build(): Graph {
   const c = new Circuit();

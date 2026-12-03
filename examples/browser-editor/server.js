@@ -8,8 +8,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { build, loadEnvFile } = require('scrap-logic-core');
-loadEnvFile();
+const { build, loadEnvFile } = require('scrap-logic');
+loadEnvFile(path.join(__dirname, '.env')); // .env lives next to server.js, not the cwd you ran it from
 
 const PORT = process.env.PORT || 5177;
 // No sensible cross-machine default -- this always lives under a specific Steam user id, e.g.

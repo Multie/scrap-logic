@@ -1,12 +1,21 @@
 {
-  "name": "scrap-logic-samples-editor",
+  "name": "scrap-logic",
   "version": "0.1.0",
-  "private": true,
-  "description": "Local browser circuit-schematic editor (server.js + public/) -- a legacy/dev tool, kept alongside the simcli/ TypeScript samples. Reads/writes real Scrap Mechanic blueprints via scrap-logic-core.",
-  "scripts": {
-    "start": "node server.js"
+  "description": "Build, simulate, and compile Scrap Mechanic logic circuits as plain TypeScript -- a Circuit builder library, a tick-based simulator, and a CLI that compiles a circuit program straight into a real blueprint.json.",
+  "license": "GPL-3.0-only",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "sm-sim": "dist/cli.js"
   },
-  "dependencies": {
-    "scrap-logic-core": "file:../scrap-logic-core"
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^20.14.0"
   }
 }

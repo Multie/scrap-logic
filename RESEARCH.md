@@ -94,7 +94,7 @@ community guides and player testing - confidence noted per item.
   This is a timing/logic-design conclusion drawn from simulating the circuit, not an in-game
   observation -- worth confirming against the real game once this version is tested there.
 - **The same rule applies to `reset`, not just the toggle pulse** -- found while simulating the
-  isolated flip-flop test circuit (`simcli/src/circuits/test-flipflop.ts`). `reset` forces the
+  isolated flip-flop test circuit (`examples/circuits/test-flipflop.ts`). `reset` forces the
   bit low via `fb = AND(buf, NOT(reset))`, and that force has to reach all 3 loop phases just
   like a toggle does: holding `reset` active for only 1 tick cleared just one phase, leaving the
   bit's displayed value unchanged (reproduced in the simulator). Holding it for >=3 ticks cleared
@@ -129,7 +129,7 @@ community guides and player testing - confidence noted per item.
   (`edge_pulse = AND(sensor, NOT(sensor))`, confirmed clean down to 1 tick regardless of how
   long the raw signal is actually held -- verified in the simulator holding it for 8+ ticks).
   Fixed by adding the same edge detector in front of the flip-flop test's toggle input too
-  (`Circuit.edge()` in `simcli/src/circuit.ts`). Takeaway: anything meant to toggle a loop once
+  (`Circuit.edge()` in `src/circuit.ts`). Takeaway: anything meant to toggle a loop once
   per "event" needs edge detection first; only a level signal that's SUPPOSED to be held (like
   `reset`, confirmed above to need >=3 ticks) should skip it.
 - **The user's own in-game-proven flip-flop is a cross-coupled AND+OR+NOR+NOR latch, not a
@@ -151,7 +151,7 @@ community guides and player testing - confidence noted per item.
   needs: edge-detect (`Circuit.edge()`) so a held button produces one event, THEN stretch that
   event to >=3 ticks (`Circuit.stretch()`), THEN gate it by the latch's own current output to
   decide SET vs RESET (`set = AND(wide, NOT(B))`, `clear = AND(wide, B)`). Implemented as
-  `Circuit.toggleLatch()` in `simcli/src/circuit.ts`, confirmed correct for hold durations from
+  `Circuit.toggleLatch()` in `src/circuit.ts`, confirmed correct for hold durations from
   1 to 60+ ticks and for both a too-short (1-tick, correctly ignored) and proper (>=3-tick,
   correctly applied) reset pulse.
 - **This architecture is NOT fewer parts than the delay-loop design, despite the latch core

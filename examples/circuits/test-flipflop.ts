@@ -9,7 +9,7 @@
 // Hold "set" (>=3 ticks) -> light turns on and stays on. Hold "reset" (>=3 ticks) -> light goes
 // off and stays off. Holding either for longer, or pressing the one already active, does nothing.
 
-import { Circuit, Graph } from 'scrap-logic-core';
+import { Circuit, Graph } from 'scrap-logic';
 
 export function build(): Graph {
   const c = new Circuit();

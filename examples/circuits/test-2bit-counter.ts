@@ -7,7 +7,7 @@
 // Press+release "pulse" repeatedly (any hold duration) -> dbg0/dbg1 should count
 // 00 -> 01 -> 10 -> 11 -> 00 -> 01 -> ... HOLD "reset" (>=3 ticks) -> back to 00.
 
-import { Circuit, Graph } from 'scrap-logic-core';
+import { Circuit, Graph } from 'scrap-logic';
 
 export function build(): Graph {
   const c = new Circuit();

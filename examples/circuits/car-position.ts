@@ -10,7 +10,7 @@
 // -- it already produces a clean, narrow, direction-gated toggle pulse per bit, which is
 // exactly what toggleLatchFromPulse wants.
 
-import { Circuit, Signal, Graph } from 'scrap-logic-core';
+import { Circuit, Signal, Graph } from 'scrap-logic';
 
 export interface CarPositionOpts {
   bits?: number;

@@ -1,0 +1,16 @@
+{
+  "name": "scrap-logic-examples",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Usage examples for scrap-logic: a binary position counter, plus the step-by-step validation ladder of isolated test circuits used to confirm the core latch design in-game.",
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "scrap-logic": "file:.."
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^20.14.0"
+  }
+}

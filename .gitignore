@@ -1,5 +1,8 @@
-.env
 node_modules/
-simcli/node_modules/
-simcli/dist/
-simcli/build/
+dist/
+build/
+.env
+examples/node_modules/
+examples/dist/
+examples/build/
+examples/browser-editor/.env
