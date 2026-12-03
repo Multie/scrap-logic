@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { Graph } from './types';
-import { BLUEPRINTS_ROOT } from './sm-paths';
+import { BLUEPRINTS_ROOT, BLUEPRINT_PREFIX } from './sm-paths';
 import { build as buildRealBlueprint } from './build-blueprint';
 
 export interface ExportTarget {
@@ -25,6 +25,10 @@ export interface ExportTarget {
   /** Where to write graph.json/blueprint.json. Defaults to ./build/<name> under the current
    *  working directory (the consuming project's root when run via its own npm script/CLI). */
   outDir?: string;
+  /** Prepended to `newName` so every blueprint this generator creates is easy to pick out in
+   *  the game's Blueprints list. Defaults to the SM_BLUEPRINT_PREFIX env var/.env (empty if
+   *  unset). Ignored for --id updates, which never touch the saved name. */
+  prefix?: string;
 }
 
 export interface ExportResult {
@@ -51,12 +55,13 @@ export function exportCircuit(circuitName: string, graph: Graph, target: ExportT
     throw new Error('No Blueprints folder known: pass --sm-root, or set SM_BLUEPRINTS_DIR in a .env file in your project root, or your shell.');
   }
   if (target.newName) {
+    const prefix = target.prefix !== undefined ? target.prefix : BLUEPRINT_PREFIX;
     const id = crypto.randomUUID();
     const dir = path.join(root as string, id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, 'description.json'),
-      JSON.stringify({ description: '', localId: id, name: target.newName, type: 'Blueprint', version: 0 }, null, '\t')
+      JSON.stringify({ description: '', localId: id, name: prefix + target.newName, type: 'Blueprint', version: 0 }, null, '\t')
     );
     fs.copyFileSync(blueprintPath, path.join(dir, 'blueprint.json'));
     result.copiedTo = dir;

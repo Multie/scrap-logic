@@ -118,7 +118,7 @@ function argValue(args: string[], flag: string): string | undefined {
 function cmdExport(args: string[]): void {
   if (args.length < 1) {
     console.error(
-      'Usage: sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>]'
+      'Usage: sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>] [--prefix <str>]'
     );
     process.exit(1);
   }
@@ -155,6 +155,7 @@ function cmdExport(args: string[]): void {
     newName: argValue(args, '--new'),
     existingId: argValue(args, '--id'),
     smRoot: argValue(args, '--sm-root'),
+    prefix: argValue(args, '--prefix'),
     cols,
   });
 
@@ -173,7 +174,7 @@ function main(): void {
   if (cmd === 'export') return cmdExport(rest);
 
   console.error(
-    'Usage:\n  sm-sim run <file.json> [--script path.simscript] [--trace]\n  sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>]'
+    'Usage:\n  sm-sim run <file.json> [--script path.simscript] [--trace]\n  sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>] [--prefix <str>]'
   );
   process.exit(1);
 }

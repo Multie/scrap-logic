@@ -7,3 +7,8 @@ import { loadEnvFile } from './load-env';
 loadEnvFile();
 
 export const BLUEPRINTS_ROOT = process.env.SM_BLUEPRINTS_DIR;
+
+// Optional prefix prepended to every NEW blueprint's name (see export.ts), so everything this
+// generator creates is easy to pick out in the game's Blueprints list. Not applied to --id
+// updates, which overwrite blueprint.json in place and leave the saved name untouched.
+export const BLUEPRINT_PREFIX = process.env.SM_BLUEPRINT_PREFIX || '';

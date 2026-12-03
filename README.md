@@ -66,6 +66,12 @@ Mechanic Blueprints folder first, e.g. on Windows:
 SM_BLUEPRINTS_DIR=C:\Users\<you>\AppData\Roaming\Axolot Games\Scrap Mechanic\User\User_<your Steam64 id>\Blueprints
 ```
 
+Optionally also set `SM_BLUEPRINT_PREFIX` (same `.env` file or shell) to prepend a tag to every
+NEW blueprint this generator creates, so they're easy to pick out in the game's Blueprints list,
+e.g. `SM_BLUEPRINT_PREFIX=[scrap-logic] ` turns `--new "Hello"` into `"[scrap-logic] Hello"`.
+Pass `--prefix <str>` to `sm-sim export` to override it for one call. Only applies to `--new`;
+`--id` updates overwrite `blueprint.json` in place and never touch the saved name.
+
 See [examples/](examples/) for runnable samples, including `--width`/`--thin` layout, coloring,
 and the backplane.
 
