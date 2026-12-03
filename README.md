@@ -73,6 +73,19 @@ separating space is added automatically). Pass `--prefix <str>` to `sm-sim expor
 it for one call. Only applies to `--new`; `--id` updates overwrite `blueprint.json` in place and
 never touch the saved name.
 
+### Merging into an existing blueprint
+
+```powershell
+npx sm-sim export ./dist/my-circuit.js --merge-into <existingBlueprintId> --new "My Circuit + Base"
+```
+
+Adds the generated circuit onto an existing (e.g. hand-built) blueprint's real parts: controller
+ids are shifted so they don't collide with what the base blueprint already uses, and the
+generated section is positioned just past the base's own bounding box along X by default (pass
+`--offset x,y,z` for a specific position instead). The source blueprint is never touched --
+`--merge-into` always writes the combined result as a NEW blueprint (`--new` is required with
+it, and it can't be combined with `--id`).
+
 See [examples/](examples/) for runnable samples, including `--width`/`--thin` layout, coloring,
 and the backplane.
 

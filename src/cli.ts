@@ -118,7 +118,7 @@ function argValue(args: string[], flag: string): string | undefined {
 function cmdExport(args: string[]): void {
   if (args.length < 1) {
     console.error(
-      'Usage: sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>] [--prefix <str>]'
+      'Usage: sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId> | --merge-into <existingId> --new "Name" [--offset x,y,z]] [--sm-root <path>] [--prefix <str>]'
     );
     process.exit(1);
   }
@@ -151,9 +151,18 @@ function cmdExport(args: string[]): void {
   // column count at least that large has the same effect (see build-blueprint.ts's layout()).
   const cols = args.includes('--thin') ? 999999 : widthStr ? parseInt(widthStr, 10) : undefined;
 
+  const offsetStr = argValue(args, '--offset');
+  let offset;
+  if (offsetStr) {
+    const [x, y, z] = offsetStr.split(',').map((n) => parseFloat(n));
+    offset = { x: x || 0, y: y || 0, z: z || 0 };
+  }
+
   const result = exportCircuit(circuitName, graph, {
     newName: argValue(args, '--new'),
     existingId: argValue(args, '--id'),
+    mergeInto: argValue(args, '--merge-into'),
+    offset,
     smRoot: argValue(args, '--sm-root'),
     prefix: argValue(args, '--prefix'),
     cols,
@@ -174,7 +183,7 @@ function main(): void {
   if (cmd === 'export') return cmdExport(rest);
 
   console.error(
-    'Usage:\n  sm-sim run <file.json> [--script path.simscript] [--trace]\n  sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId>] [--sm-root <path>] [--prefix <str>]'
+    'Usage:\n  sm-sim run <file.json> [--script path.simscript] [--trace]\n  sm-sim export <path/to/compiled-circuit.js> [--bits N] [--width N | --thin] [--new "Name" | --id <existingId> | --merge-into <existingId> --new "Name" [--offset x,y,z]] [--sm-root <path>] [--prefix <str>]'
   );
   process.exit(1);
 }

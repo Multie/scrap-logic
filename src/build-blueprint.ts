@@ -85,7 +85,7 @@ export interface LayoutOpts {
   cols?: number;
 }
 
-interface Position {
+export interface Position {
   x: number;
   y: number;
   z: number;
@@ -115,10 +115,12 @@ function layout(spec: Graph, opts?: LayoutOpts): Record<string, Position> {
   return pos;
 }
 
-interface RealController {
+export interface RealController {
+  id?: number;
+  controllers?: { id: number }[] | null;
   [key: string]: unknown;
 }
-interface RealChild {
+export interface RealChild {
   color: string;
   pos: Position;
   shapeId: string;
