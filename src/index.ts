@@ -6,8 +6,10 @@
 export { Circuit, Signal } from './circuit';
 export { Sim } from './sim';
 export { Graph, NodeSpec, EdgeSpec, PartType, GateType, IoKind } from './types';
-export { build, writeBlueprint, updateBlueprintInPlace, SHAPES, GATE_MODE_GUESS, RealBlueprint, LayoutOpts } from './build-blueprint';
+export { build, writeBlueprint, updateBlueprintInPlace, computeControllerIdOf, SHAPES, GATE_MODE_GUESS, RealBlueprint, RealChild, RealController, Position, LayoutOpts } from './build-blueprint';
 export { parseBlueprint, isRawBlueprint, isAbstractGraph } from './blueprint';
 export { parseScript, Instruction } from './script';
-export { BLUEPRINTS_ROOT } from './sm-paths';
+export { BLUEPRINTS_ROOT, BLUEPRINT_PREFIX } from './sm-paths';
 export { loadEnvFile } from './load-env';
+export { listBlueprints, findBlueprintDir, loadBlueprint, describeBlueprintParts, BlueprintInfo, BlueprintPartInfo } from './blueprint-io';
+export { mergeBlueprints, MergeOpts } from './merge';

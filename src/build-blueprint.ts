@@ -217,16 +217,27 @@ export interface RealBlueprint {
   version: number;
 }
 
+// The controllerId assigned to each non-backplane node, in declaration order (1-based) -- the
+// same numbering build() uses internally. Exposed so callers (see export.ts's --wire) can
+// resolve an abstract Circuit node id to the real controller id it will end up with, e.g. to
+// wire a newly generated node to a SPECIFIC existing controller from an unrelated blueprint
+// (see merge.ts) rather than just appending the generated section nearby.
+export function computeControllerIdOf(spec: Graph): Record<string, number> {
+  const nodes = spec.nodes.filter((n) => !n.backplane);
+  const controllerIdOf: Record<string, number> = {};
+  nodes.forEach((n, i) => {
+    controllerIdOf[n.id] = i + 1;
+  });
+  return controllerIdOf;
+}
+
 export function build(spec: Graph, opts?: LayoutOpts): RealBlueprint {
   const backplaneNodes = spec.nodes.filter((n) => n.backplane);
   const nodes = spec.nodes.filter((n) => !n.backplane);
   const circuitSpec: Graph = { nodes, edges: spec.edges };
 
   const positions = layout(circuitSpec, opts);
-  const controllerIdOf: Record<string, number> = {};
-  nodes.forEach((n, i) => {
-    controllerIdOf[n.id] = i + 1;
-  });
+  const controllerIdOf = computeControllerIdOf(spec);
 
   const downstream: Record<string, number[]> = {};
   nodes.forEach((n) => {

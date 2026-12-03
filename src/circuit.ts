@@ -57,9 +57,12 @@ export class Circuit {
   }
 
   // ---- outputs ----
-  output(type: 'light' | 'block', name: string, source: Signal, color?: string): Signal {
+  /** `source` is optional -- omit it to leave the output unwired within this graph, e.g.
+   *  because it'll be fed from a SEPARATE blueprint's existing part via export.ts's --wire
+   *  (see merge.ts), not from anything generated here. */
+  output(type: 'light' | 'block', name: string, source?: Signal, color?: string): Signal {
     const id = this.addNode(name, type, 'output', name, color !== undefined ? { color } : undefined);
-    this.connect(source, id);
+    if (source !== undefined) this.connect(source, id);
     return id;
   }
   outputArray(type: 'light' | 'block', namePrefix: string, sources: Signal[], color?: string): Signal[] {

@@ -9,22 +9,28 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { Graph } from './types';
 import { BLUEPRINTS_ROOT, BLUEPRINT_PREFIX } from './sm-paths';
-import { build as buildRealBlueprint, RealBlueprint, Position } from './build-blueprint';
+import { build as buildRealBlueprint, computeControllerIdOf, RealBlueprint, Position } from './build-blueprint';
 import { mergeBlueprints } from './merge';
+import { loadBlueprint, findBlueprintDir } from './blueprint-io';
 
 export interface ExportTarget {
   /** Create a brand-new blueprint folder with this display name. */
   newName?: string;
-  /** Overwrite blueprint.json in place inside this existing blueprint folder id. */
+  /** Overwrite blueprint.json in place inside this existing blueprint (folder id OR its saved
+   *  display name -- see blueprint-io.ts's findBlueprintDir()). */
   existingId?: string;
-  /** Merge the generated circuit INTO this existing blueprint folder's real blueprint.json
-   *  (controller ids and positions shifted to avoid colliding with what's already there -- see
-   *  merge.ts) and write the combined result as a NEW blueprint, leaving this source untouched.
-   *  Requires `newName`; mutually exclusive with `existingId`. */
+  /** Merge the generated circuit INTO this existing blueprint's real blueprint.json (folder id
+   *  OR saved display name; controller ids and positions shifted to avoid colliding with what's
+   *  already there -- see merge.ts) and write the combined result as a NEW blueprint, leaving
+   *  this source untouched. Requires `newName`; mutually exclusive with `existingId`. */
   mergeInto?: string;
   /** Position offset for the generated section when `mergeInto` is used. Default: placed just
    *  past the existing blueprint's own bounding box along X (see merge.ts). */
   offset?: Position;
+  /** With `mergeInto`: wires an EXISTING controller's output into a GENERATED node, referenced
+   *  by its abstract Circuit node id (the id you gave e.g. `c.output('light', 'lamp')`). Find
+   *  the existing controller's real id with `sm-sim describe`. */
+  wireFromExisting?: { existingControllerId: number; toNode: string }[];
   /** Override the default Blueprints root (otherwise SM_BLUEPRINTS_DIR env var/.env). */
   smRoot?: string;
   /** Column count for the internal-gate grid (see build-blueprint.ts's layout()). Default is a
@@ -63,11 +69,12 @@ export function exportCircuit(circuitName: string, graph: Graph, target: ExportT
   if (target.mergeInto) {
     if (target.existingId) throw new Error('mergeInto and existingId are mutually exclusive -- a merge always writes a NEW blueprint, never overwrites the source.');
     if (!target.newName) throw new Error('mergeInto requires newName -- the merged result is written as a new blueprint, leaving the source untouched.');
-    const baseDir = path.join(root as string, target.mergeInto);
-    const basePath = path.join(baseDir, 'blueprint.json');
-    if (!fs.existsSync(basePath)) throw new Error(`Not a blueprint folder (no blueprint.json found): ${baseDir}`);
-    const base = JSON.parse(fs.readFileSync(basePath, 'utf8')) as RealBlueprint;
-    realBlueprint = mergeBlueprints(base, realBlueprint, { offset: target.offset });
+    const base = loadBlueprint(target.mergeInto, root); // accepts a folder id OR a saved display name
+    realBlueprint = mergeBlueprints(base, realBlueprint, {
+      offset: target.offset,
+      wireFromExisting: target.wireFromExisting,
+      additionControllerIdOf: target.wireFromExisting?.length ? computeControllerIdOf(graph) : undefined,
+    });
   }
 
   const blueprintPath = path.join(outDir, 'blueprint.json');
@@ -91,10 +98,7 @@ export function exportCircuit(circuitName: string, graph: Graph, target: ExportT
     fs.copyFileSync(blueprintPath, path.join(dir, 'blueprint.json'));
     result.copiedTo = dir;
   } else if (target.existingId) {
-    const dir = path.join(root as string, target.existingId);
-    if (!fs.existsSync(path.join(dir, 'description.json'))) {
-      throw new Error(`Not a blueprint folder (no description.json found): ${dir}`);
-    }
+    const dir = findBlueprintDir(target.existingId, root); // accepts a folder id OR a saved display name
     fs.copyFileSync(blueprintPath, path.join(dir, 'blueprint.json'));
     result.copiedTo = dir;
   }

@@ -76,7 +76,7 @@ never touch the saved name.
 ### Merging into an existing blueprint
 
 ```powershell
-npx sm-sim export ./dist/my-circuit.js --merge-into <existingBlueprintId> --new "My Circuit + Base"
+npx sm-sim export ./dist/my-circuit.js --merge-into "<existing blueprint name or id>" --new "My Circuit + Base"
 ```
 
 Adds the generated circuit onto an existing (e.g. hand-built) blueprint's real parts: controller
@@ -84,7 +84,34 @@ ids are shifted so they don't collide with what the base blueprint already uses,
 generated section is positioned just past the base's own bounding box along X by default (pass
 `--offset x,y,z` for a specific position instead). The source blueprint is never touched --
 `--merge-into` always writes the combined result as a NEW blueprint (`--new` is required with
-it, and it can't be combined with `--id`).
+it, and it can't be combined with `--id`). `--merge-into`/`--id` both accept either a blueprint's
+folder id or its saved display name.
+
+### Wiring into a specific existing part
+
+`--merge-into` by itself just places the generated section nearby -- to actually wire a
+generated part to a SPECIFIC existing one (e.g. an existing button driving a newly generated
+light), you need that existing part's real controller id first:
+
+```powershell
+npx sm-sim describe "<existing blueprint name or id>" --out ids.ts
+```
+
+Prints every wired part's real controller id (type, position, color), and `--out` also writes a
+small generated `.ts` file with named constants for them -- real editor autocomplete on that
+SPECIFIC blueprint's ids, which is the practical workaround for TypeScript not being able to
+type-check an arbitrary runtime JSON file ahead of time. Re-run it (overwriting the same file)
+whenever the source blueprint changes.
+
+Leave the generated part's source unwired (`c.output('light', 'lamp')`, no second argument --
+see `examples/circuits/wire-into-existing.ts`) and supply it externally:
+
+```powershell
+npx sm-sim export ./dist/my-circuit.js --merge-into "<existing>" --new "<combined name>" --wire <existingControllerId>:lamp
+```
+
+`--wire` is repeatable. The existing controller's own `controllers` array gets the generated
+part's (shifted) id appended -- same as if you'd connected them in-game with the Connect tool.
 
 See [examples/](examples/) for runnable samples, including `--width`/`--thin` layout, coloring,
 and the backplane.

@@ -18,6 +18,13 @@ export interface MergeOpts {
   /** Shifts every generated part by this much. Default: placed just past the base's own
    *  bounding box along X (margin 3), with y/z unchanged. */
   offset?: Position;
+  /** Wires an EXISTING base controller's output into a GENERATED node, referenced by its
+   *  abstract Circuit node id (e.g. 'lamp'), resolved via `additionControllerIdOf` (pass
+   *  build-blueprint.ts's computeControllerIdOf(graph) for the SAME graph `addition` was built
+   *  from -- see export.ts's --wire). Adds {id: <shifted generated id>} into the existing
+   *  controller's own `controllers` array; throws if `existingControllerId` isn't found. */
+  wireFromExisting?: { existingControllerId: number; toNode: string }[];
+  additionControllerIdOf?: Record<string, number>;
 }
 
 function boundingBox(childs: RealChild[]): { min: Position; max: Position } {
@@ -73,8 +80,32 @@ export function mergeBlueprints(base: RealBlueprint, addition: RealBlueprint, op
     return shifted;
   });
 
+  // Not mutated in place: base's own child/controller objects are left untouched (replaced with
+  // a shallow copy carrying the new wire) in case the caller reuses the same `base` object.
+  const mergedChilds = [...baseChilds, ...shiftedAddition];
+
+  if (opts.wireFromExisting?.length) {
+    if (!opts.additionControllerIdOf) {
+      throw new Error('wireFromExisting requires additionControllerIdOf (computeControllerIdOf(graph) for the graph `addition` was built from).');
+    }
+    opts.wireFromExisting.forEach(({ existingControllerId, toNode }) => {
+      const rawId = opts.additionControllerIdOf![toNode];
+      if (rawId === undefined) throw new Error(`wireFromExisting: no node "${toNode}" in the generated graph.`);
+      const shiftedId = rawId + idShift;
+      const index = mergedChilds.findIndex((c) => c.controller?.id === existingControllerId);
+      if (index === -1 || !mergedChilds[index].controller) {
+        throw new Error(`wireFromExisting: no existing controller with id ${existingControllerId} found in the base blueprint.`);
+      }
+      const existingChild = mergedChilds[index];
+      mergedChilds[index] = {
+        ...existingChild,
+        controller: { ...existingChild.controller, controllers: [...(existingChild.controller!.controllers || []), { id: shiftedId }] },
+      };
+    });
+  }
+
   return {
-    bodies: [{ childs: [...baseChilds, ...shiftedAddition] }, ...base.bodies.slice(1)],
+    bodies: [{ childs: mergedChilds }, ...base.bodies.slice(1)],
     joints: [...(base.joints || []), ...(addition.joints || [])],
     version: base.version, // keep the base's own (already game-valid) version, not the generated side's
   };
