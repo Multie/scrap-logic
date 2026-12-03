@@ -1,14 +1,14 @@
 {
-  "name": "sm-simcli",
+  "name": "scrap-logic-samples",
   "version": "0.1.0",
   "private": true,
-  "description": "Node/TypeScript CLI logic simulator for Scrap Mechanic circuits -- runs against either an abstract circuit graph (schematic.json) or a real built blueprint.json.",
-  "bin": {
-    "sm-sim": "dist/cli.js"
-  },
+  "description": "Sample circuits (a binary position counter, isolated test cells) showing how to use scrap-logic-core's Circuit builder, Sim, and sm-sim CLI.",
   "scripts": {
     "build": "tsc -p .",
-    "start": "node dist/cli.js"
+    "export": "sm-sim export"
+  },
+  "dependencies": {
+    "scrap-logic-core": "file:../../scrap-logic-core"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

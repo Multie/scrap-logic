@@ -1,27 +1,25 @@
-# sm-simcli
+# scrap-logic-samples
 
-Node/TypeScript tooling for the Scrap Mechanic logic circuits in this project: a simulator, and
-a "compiler" that's just plain TypeScript.
+Sample circuits showing how to use [scrap-logic-core](https://github.com/Multie/scrap-logic-core),
+which supplies everything below -- the `Circuit` builder, `Sim`, and the `sm-sim` CLI. This
+folder has no library code of its own, only `src/circuits/*.ts` (the actual circuit programs)
+and `test-scripts/*.simscript` (stimulus scripts for `sm-sim run`).
 
 ## Layout
 
-- `src/circuit.ts` — the circuit-building library. A circuit is a TS function that takes a
-  `Circuit` and calls `.input()`, `.and()`/`.or()`/.../`.not()`, `.output()`, etc. Ordinary
-  TypeScript (loops, arrays, functions) gives you reusable modules and bulk wiring for free —
-  there's no separate language or parser.
-- `src/circuits/*.ts` — the actual circuit programs, e.g. `car-position.ts`. Each exports
-  `build(opts) => Graph`.
-- `src/sim.ts` — tick-based logic simulator (1-tick gate delay, matching RESEARCH.md).
-- `src/blueprint.ts` — reverse-maps a REAL built `blueprint.json` back into the abstract graph,
-  so you can simulate the actual build artifact, not just the pre-build spec.
-- `src/export.ts` + `src/cli.ts` — the pipeline: compiled circuit program → graph → real
-  `blueprint.json`, written under `build/<name>/`, optionally copied into an actual Scrap
-  Mechanic blueprint folder.
-- `test-scripts/*.simscript` — stimulus scripts for `sm-sim run` (see `src/script.ts` for the
-  tiny `set`/`tick`/`pulse`/`expect`/`print`/`reset` language).
+- `src/circuits/*.ts` -- the circuit programs, e.g. `car-position.ts`. Each is a plain TS
+  function, `build(opts) => Graph`, built against `scrap-logic-core`'s `Circuit`:
+  - `car-position.ts` -- a binary position counter at configurable bit width, with a target
+    switch bank, direction/stop lights, and a backplane.
+  - `test-button-light.ts`, `test-gates.ts`, `test-flipflop.ts`, `test-toggle-counter-bit.ts`,
+    `test-2bit-counter.ts` -- the step-by-step validation ladder used to confirm the core latch
+    design in-game, simplest first, before trusting it inside `car-position.ts`.
+- `test-scripts/*.simscript` + `test-scripts/gen-counter-test.js` -- stimulus scripts/tests
+  driving the circuits above through `scrap-logic-core`'s `Sim` (see its own README for the
+  tiny `set`/`tick`/`pulse`/`expect`/`print`/`reset` script language).
 
-`src/` is checked in; `dist/` (compiled JS) and `build/` (exported graph/blueprint artifacts) are
-both generated and gitignored.
+`src/` and `test-scripts/` are checked in; `dist/` (compiled JS) and `build/` (exported
+graph/blueprint artifacts) are both generated and gitignored.
 
 ## Setup
 
@@ -30,65 +28,39 @@ npm install
 npm run build
 ```
 
-`npm run build` is the entire "bundler" step here — just `tsc`. There's no need for anything
-heavier (Gradle, webpack, etc.): this is a handful of CommonJS modules run directly by Node.
+This installs `scrap-logic-core` as a dependency (currently `file:../../scrap-logic-core` for
+local development -- once that package has its own pushed repo, change `package.json` to point
+`"scrap-logic-core"` at its git URL instead, e.g. `"git+https://github.com/<you>/scrap-logic-core.git"`).
+
+Set `SM_BLUEPRINTS_DIR` (in a `.env` file at this repo's root, or your shell) to your Scrap
+Mechanic Blueprints folder before exporting anything that should land in a real blueprint
+folder -- see the root [README.md](../README.md).
 
 ## Usage
 
-Inspect or simulate a graph or a real blueprint:
+Everything here runs through the `sm-sim` CLI that `scrap-logic-core` installs
+(`node_modules/.bin/sm-sim`, or `npx sm-sim` once this folder's `node_modules` exists):
 
 ```powershell
-node dist/cli.js run build/car-position/graph.json --script test-scripts/car-position-ts.simscript
-node dist/cli.js run "<path to a real blueprint.json>"
+npx sm-sim run build/car-position/graph.json --script test-scripts/car-position-ts.simscript
+npx sm-sim run "<path to a real blueprint.json>"
+
+# compile and write to build/<name>/ only
+npx sm-sim export dist/circuits/car-position.js --bits 4
+
+# compile and copy straight into a real Scrap Mechanic blueprint folder
+npx sm-sim export dist/circuits/car-position.js --bits 4 --new "Car Position Counter"
+npx sm-sim export dist/circuits/car-position.js --bits 4 --id <existing-blueprint-folder-id>
 ```
 
-Compile a circuit program and write it to `build/<name>/` only:
+`<path/to/compiled-circuit.js>` is any file path, resolved relative to your current directory --
+it isn't limited to this folder's own `dist/circuits/`.
 
-```powershell
-node dist/cli.js export car-position --bits 4
-```
+`--width N` / `--thin`, `--sm-root <path>`, coloring (`withColor()`/a trailing `color` arg), and
+`backplane()` are all documented in `scrap-logic-core`'s own README -- this repo only uses them.
 
-Compile and copy straight into a real Scrap Mechanic blueprint folder:
+## Adding a new sample circuit
 
-```powershell
-# brand-new blueprint
-node dist/cli.js export car-position --bits 4 --new "Car Position Counter"
-
-# overwrite an existing one in place (game picks it up on re-select, no reload needed)
-node dist/cli.js export car-position --bits 4 --id <existing-blueprint-folder-id>
-```
-
-`--width N` sets the internal-gate grid's column count directly (default is a square-ish
-layout); `--thin` is shorthand for collapsing it to a single row -- a long, flat strip instead
-of a boxy block, for fitting into a narrow vehicle.
-
-`--sm-root <path>` overrides the Blueprints folder (otherwise `SM_BLUEPRINTS_DIR` env var, then
-the hardcoded default in `src/sm-paths.ts`).
-
-## Coloring
-
-Every `gate()`/`input()`/`output()` call takes an optional trailing `color` (hex `RRGGBB`, no
-`#`) to paint that one part. For coloring a whole section at once, wrap it in
-`c.withColor('2D5FA6', () => { ...build that section... })` -- every part created inside gets
-that color unless it passes its own explicit `color`. Nests cleanly (an inner `withColor`
-temporarily overrides an outer one). `car-position.ts` uses this to color-code the target
-switches/sensor/reset, the counted position's own bits + debug lights, and the comparator +
-drive-direction lights as three distinct colors, matching `public/index.html`'s own legend
-colors for consistency between the two tools. Unset, everything defaults to `DF7F01`.
-
-## Backplane
-
-Call `c.backplane('wood' | 'concrete')` once, anywhere, after building the rest of the circuit.
-It adds a single flat structural slab auto-sized (with 1-unit padding) to cover every other
-part, one unit below the plane everything is placed on -- a mounting surface instead of a pile
-of unconnected floating parts. Sizing happens in `build-blueprint.js` (not `circuit.ts`), since
-real positions aren't known until its `layout()` runs. `material` currently only picks a color
-(`wood` -> `9B683A`, `concrete` -> `A6A6A6`) -- only one structural-block shapeId is
-confirmed/guessed at all (see RESEARCH.md); a real "concrete" part would need its own shapeId
-from an in-game export.
-
-## Adding a new circuit
-
-Add `src/circuits/<name>.ts` exporting `build(opts): Graph`, built from `../circuit.ts`'s
-`Circuit` API (see `car-position.ts` for a full example, including a reusable per-bit flip-flop
-and a pulse-stretcher helper). Run `npm run build`, then `export <name>` as above.
+Add `src/circuits/<name>.ts` exporting `build(opts): Graph`, built from `scrap-logic-core`'s
+`Circuit` (see `car-position.ts` for a full example, including the proven latch-based bit cell
+and the carry/comparator logic around it). Run `npm run build`, then export it as above.

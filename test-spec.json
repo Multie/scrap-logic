@@ -1,9 +1,0 @@
-{
-  "nodes": [
-    {"id": "btn", "type": "button", "io": "input", "label": "Test button"},
-    {"id": "lamp", "type": "light", "io": "output", "label": "Test light"}
-  ],
-  "edges": [
-    {"from": "btn", "to": "lamp"}
-  ]
-}

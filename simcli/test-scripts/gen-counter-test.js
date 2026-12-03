@@ -1,7 +1,7 @@
 // Generic simulated test for car-position at any bit width: reset, count up to a target,
 // verify stop-at-target (no overshoot), count back down to 1, then reset to 0.
 // Usage: node test-scripts/gen-counter-test.js <bits> <targetDecimal>
-const { Sim } = require('../dist/sim');
+const { Sim } = require('scrap-logic-core');
 
 const bits = parseInt(process.argv[2], 10);
 const target = parseInt(process.argv[3], 10);

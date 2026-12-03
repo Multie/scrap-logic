@@ -1,0 +1,12 @@
+{
+  "name": "scrap-logic-samples-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local browser circuit-schematic editor (server.js + public/) -- a legacy/dev tool, kept alongside the simcli/ TypeScript samples. Reads/writes real Scrap Mechanic blueprints via scrap-logic-core.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "scrap-logic-core": "file:../scrap-logic-core"
+  }
+}

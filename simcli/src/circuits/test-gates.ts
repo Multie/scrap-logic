@@ -7,9 +7,7 @@
 //      AND/OR/XOR/NAND/NOR/XNOR as described in RESEARCH.md's "Confirmed / well-supported"
 //      section (confirmed from community sources, not yet from this project's own testing).
 
-import { Circuit } from '../circuit';
-import { Graph } from '../types';
-import { GateType } from '../types';
+import { Circuit, Graph, GateType } from 'scrap-logic-core';
 
 const KINDS: GateType[] = ['AND', 'OR', 'XOR', 'NAND', 'NOR', 'XNOR'];
 

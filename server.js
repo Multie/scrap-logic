@@ -8,13 +8,13 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { build } = require('./build-blueprint');
-require('./load-env').loadEnvFile();
+const { build, loadEnvFile } = require('scrap-logic-core');
+loadEnvFile();
 
 const PORT = process.env.PORT || 5177;
 // No sensible cross-machine default -- this always lives under a specific Steam user id, e.g.
 // %APPDATA%\Axolot Games\Scrap Mechanic\User\User_<your Steam64 id>\Blueprints on Windows. Set
-// SM_BLUEPRINTS_DIR in a .env file next to this one (gitignored, see load-env.js) or your shell.
+// SM_BLUEPRINTS_DIR in a .env file next to this one (gitignored) or your shell.
 const BLUEPRINTS_ROOT = process.env.SM_BLUEPRINTS_DIR;
 if(!BLUEPRINTS_ROOT){
   console.error('Set SM_BLUEPRINTS_DIR (in a .env file next to server.js, or your shell) to your Scrap Mechanic Blueprints folder, e.g.:');
