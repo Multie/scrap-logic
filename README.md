@@ -68,9 +68,10 @@ SM_BLUEPRINTS_DIR=C:\Users\<you>\AppData\Roaming\Axolot Games\Scrap Mechanic\Use
 
 Optionally also set `SM_BLUEPRINT_PREFIX` (same `.env` file or shell) to prepend a tag to every
 NEW blueprint this generator creates, so they're easy to pick out in the game's Blueprints list,
-e.g. `SM_BLUEPRINT_PREFIX=[scrap-logic] ` turns `--new "Hello"` into `"[scrap-logic] Hello"`.
-Pass `--prefix <str>` to `sm-sim export` to override it for one call. Only applies to `--new`;
-`--id` updates overwrite `blueprint.json` in place and never touch the saved name.
+e.g. `SM_BLUEPRINT_PREFIX=[scrap-logic]` turns `--new "Hello"` into `"[scrap-logic] Hello"` (a
+separating space is added automatically). Pass `--prefix <str>` to `sm-sim export` to override
+it for one call. Only applies to `--new`; `--id` updates overwrite `blueprint.json` in place and
+never touch the saved name.
 
 See [examples/](examples/) for runnable samples, including `--width`/`--thin` layout, coloring,
 and the backplane.

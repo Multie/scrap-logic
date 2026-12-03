@@ -56,12 +56,16 @@ export function exportCircuit(circuitName: string, graph: Graph, target: ExportT
   }
   if (target.newName) {
     const prefix = target.prefix !== undefined ? target.prefix : BLUEPRINT_PREFIX;
+    // A trailing space in SM_BLUEPRINT_PREFIX would be the natural way to separate it from the
+    // name, but .env values get trimmed on load (see load-env.ts), so that space never survives
+    // -- add one automatically instead of relying on whitespace the user can't actually keep.
+    const separator = prefix && !/\s$/.test(prefix) ? ' ' : '';
     const id = crypto.randomUUID();
     const dir = path.join(root as string, id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, 'description.json'),
-      JSON.stringify({ description: '', localId: id, name: prefix + target.newName, type: 'Blueprint', version: 0 }, null, '\t')
+      JSON.stringify({ description: '', localId: id, name: prefix + separator + target.newName, type: 'Blueprint', version: 0 }, null, '\t')
     );
     fs.copyFileSync(blueprintPath, path.join(dir, 'blueprint.json'));
     result.copiedTo = dir;
